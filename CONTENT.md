@@ -15,7 +15,7 @@ about 1 minute later (reload twice), with no redeploy.
 | Project | Group main or earlier, When, Subtitle, Summary, Extra (short Home line), Body, Links |
 | Timeline | Group education or work, Subtitle place, Date start, End, When (replaces dates), Body |
 | Publication | Name title, Subtitle authors, Summary venue, Link |
-| Honor | Name |
+| Honor | Name (not shown on any page right now) |
 | CV | Name, Summary, Link (paste the Drive link; set sharing to anyone with the link) |
 | Writing, Life | Name, Date, Summary, Link. No Link means the post is the Notion page's own text |
 

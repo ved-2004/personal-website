@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import Section from "@/components/Section";
-import { getExperience, getHonors, getIntro } from "@/lib/content";
+import { getExperience, getIntro } from "@/lib/content";
 
 export const metadata: Metadata = {
   title: "Experience",
@@ -10,7 +9,6 @@ export const metadata: Metadata = {
 
 export default async function ExperiencePage() {
   const experience = await getExperience();
-  const honors = await getHonors();
   return (
     <>
       <header className="page-head">
@@ -29,12 +27,6 @@ export default async function ExperiencePage() {
           </div>
         </article>
       ))}
-
-      <Section title="Honors">
-        <ul className="plain">
-          {honors.map((h) => <li key={h}>{h}</li>)}
-        </ul>
-      </Section>
     </>
   );
 }
