@@ -2,15 +2,15 @@ import Image from "next/image";
 import Link from "next/link";
 import NewsList from "@/components/NewsList";
 import Section from "@/components/Section";
-import { getExperience, getIntro, getNow, getProjects, getResearch, getSite, SITE_PHOTO } from "@/lib/content";
+import { getExperience, getHonors, getIntro, getNow, getProjects, getResearch, getSite, SITE_PHOTO } from "@/lib/content";
 import { formatDate } from "@/lib/format";
 
 const bySelected = <T extends { selected?: number }>(items: T[]) =>
   items.filter((i) => i.selected).sort((a, b) => a.selected! - b.selected!);
 
 export default async function HomePage() {
-  const [site, intro, now, experience, research, projects] = await Promise.all([
-    getSite(), getIntro("Home"), getNow(), getExperience(), getResearch(), getProjects(),
+  const [site, intro, now, experience, research, projects, honors] = await Promise.all([
+    getSite(), getIntro("Home"), getNow(), getExperience(), getResearch(), getProjects(), getHonors(),
   ]);
   return (
     <>
@@ -79,6 +79,14 @@ export default async function HomePage() {
           ))}
         </ul>
       </Section>
+
+      {honors.length > 0 && (
+        <Section title="Honors">
+          <ul className="plain">
+            {honors.map((h) => <li key={h}>{h}</li>)}
+          </ul>
+        </Section>
+      )}
     </>
   );
 }
