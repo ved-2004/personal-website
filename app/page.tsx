@@ -1,80 +1,84 @@
-import { getPageContent } from "@/lib/content"
-import ZoomableImage from "@/components/ZoomableImage"
+import Image from "next/image";
+import Link from "next/link";
+import NewsList from "@/components/NewsList";
+import Section from "@/components/Section";
+import { getExperience, getIntro, getNow, getProjects, getResearch, getSite, SITE_PHOTO } from "@/lib/content";
+import { formatDate } from "@/lib/format";
 
-export const revalidate = 60
+const bySelected = <T extends { selected?: number }>(items: T[]) =>
+  items.filter((i) => i.selected).sort((a, b) => a.selected! - b.selected!);
 
 export default async function HomePage() {
-  const content = await getPageContent("home")
-
-  const get = (name: string) => content.find(i => i.name === name)?.value ?? ""
-  const textItems = content.filter(i => !i.url)
-  const linkItems = content.filter(i => i.url !== null)
-
-  const imageName = process.env.HOME_PAGE_IMAGE_NAME
-  const proxyImageSrc = imageName
-    ? `/api/image?name=${encodeURIComponent(imageName)}`
-    : null
-
+  const [site, intro, now, experience, research, projects] = await Promise.all([
+    getSite(), getIntro("Home"), getNow(), getExperience(), getResearch(), getProjects(),
+  ]);
   return (
-    <main className="page-main home-layout" style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: "3rem", flexWrap: "wrap" }}>
-      {/* Text side */}
-      <div style={{ flex: 1, minWidth: 260 }}>
-        {get("intro") && (
-          <h1 style={{
-            fontSize: "1.75rem",
-            fontWeight: 700,
-            letterSpacing: "0.04em",
-            color: "var(--primary)",
-            marginBottom: "1.25rem",
-            lineHeight: 1.2,
-          }}>
-            {get("intro")}
-          </h1>
-        )}
-
-        {textItems
-          .filter(i => i.name.startsWith("bio"))
-          .map(i => (
-            <p key={i.name} style={{ lineHeight: 1.7, marginBottom: "0.9rem" }}>
-              {i.value}
-            </p>
-          ))
-        }
-
-        {linkItems.length > 0 && (
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.6rem", marginTop: "1rem" }}>
-            {linkItems.map(i => (
-              <a
-                key={i.name}
-                href={i.url!}
-                target={i.url!.startsWith("mailto") ? undefined : "_blank"}
-                rel={i.url!.startsWith("mailto") ? undefined : "noreferrer"}
-                className="pill-link"
-              >
-                {i.value}
-              </a>
+    <>
+      <div className="hero">
+        <div>
+          <h1>{site.name}</h1>
+          <p className="identity">{site.identity}</p>
+          <div className="intro" dangerouslySetInnerHTML={{ __html: intro }} />
+          <ul className="links hero-links">
+            {site.links.filter((l) => l.url).map((l) => (
+              <li key={l.label}><a href={l.url}>{l.label}</a></li>
             ))}
-          </div>
-        )}
+          </ul>
+        </div>
+        <Image className="portrait" src={SITE_PHOTO} alt={`Portrait of ${site.name}`} width={720} height={960} sizes="(max-width: 640px) 120px, 220px" priority />
       </div>
 
-      {/* Image side */}
-      {proxyImageSrc && (
-        <div style={{ flexShrink: 0 }}>
-          <ZoomableImage
-            src={proxyImageSrc}
-            alt="Photo of Ved"
-            style={{
-              width: 210,
-              height: 210,
-              objectFit: "cover",
-              borderRadius: "1.25rem",
-              border: "2px solid var(--primary)",
-              boxShadow: "0 4px 20px rgba(131, 34, 50, 0.12)",
-            }}
-          />
-        </div>
-      )}
-    </main>
-  )
+      <div className="columns">
+        {now && (
+          <Section title={`Now, ${formatDate(now.month)}`}>
+            <div className="plain-list" dangerouslySetInnerHTML={{ __html: now.html }} />
+          </Section>
+        )}
+        <Section title="News" more={{ href: "/news", label: "All news" }}>
+          <NewsList limit={3} />
+        </Section>
+      </div>
+
+      <div className="columns">
+        <Section title="Engineering" more={{ href: "/experience", label: "All experience" }}>
+          <ul className="rows">
+            {experience.slice(0, 4).map((e) => (
+              <li className="row" key={e.slug}>
+                <span className="meta">{e.period}</span>
+                <div>
+                  <h3 className="item-title"><Link href={`/experience#${e.slug}`}>{e.company}</Link></h3>
+                  <p>{e.summary}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Section>
+        <Section title="Research" more={{ href: "/research", label: "All research" }}>
+          <ul className="rows">
+            {bySelected(research).map((r) => (
+              <li className="row" key={r.slug}>
+                <span className="meta">{r.period}</span>
+                <div>
+                  <h3 className="item-title"><Link href={`/research#${r.slug}`}>{r.title}</Link></h3>
+                  <p>{r.short}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      </div>
+
+      <Section title="Projects" more={{ href: "/projects", label: "All projects" }}>
+        <ul className="tiles">
+          {bySelected(projects).map((p) => (
+            <li className="tile" key={p.slug}>
+              <p className="meta">{p.period}</p>
+              <h3 className="item-title"><Link href={`/projects#${p.slug}`}>{p.title}</Link></h3>
+              <p>{p.short ?? p.outcome}</p>
+            </li>
+          ))}
+        </ul>
+      </Section>
+    </>
+  );
 }

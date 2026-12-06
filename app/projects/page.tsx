@@ -1,168 +1,48 @@
-import { getProjects } from "@/lib/projects"
-import { getSkills } from "@/lib/skills"
-import { getPageMarkdown } from "@/lib/notionBlocks"
-import ExpandableText from "@/components/ExpandableText"
-import ExpandableSection from "@/components/ExpandableSection"
-import ImageCarousel from "@/components/ImageCarousel"
+import type { Metadata } from "next";
+import Links from "@/components/Links";
+import Section from "@/components/Section";
+import { getIntro, getProjects } from "@/lib/content";
 
-export const revalidate = 60
-
-const STATUS_COLORS: Record<string, string> = {
-  "Current":     "#F59E0B",
-  "Completed":   "#22C55E",
-  "Deployed":    "#3B82F6",
-  "In Progress": "#F97316",
-}
-
-function StatusBadge({ status }: { status: string }) {
-  const color = STATUS_COLORS[status] ?? "#94a3b8"
-  return (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem", fontSize: "0.8rem", color: "var(--text)", marginTop: "0.25rem" }}>
-      <span style={{ width: 7, height: 7, borderRadius: "50%", background: color, flexShrink: 0, display: "inline-block" }} />
-      {status}
-    </span>
-  )
-}
-
-function TagList({ tags }: { tags: string[] }) {
-  if (tags.length === 0) return null
-  return (
-    <div className="tag-list">
-      {tags.map((tag) => (
-        <span key={tag} className="tag">{tag}</span>
-      ))}
-    </div>
-  )
-}
-
-function TeamLinks({ members }: { members: string[] }) {
-  if (members.length === 0) return null
-  return (
-    <div style={{ fontSize: "0.875rem", marginTop: "0.6rem" }}>
-      <span style={{ fontWeight: 600 }}>Team: </span>
-      {members.map((member, i) => {
-        const parts = member.split(" | ")
-        const name = parts[0].trim()
-        const url = parts[1]?.trim()
-        return (
-          <span key={i}>
-            {i > 0 && ", "}
-            {url ? (
-              <a href={url} target="_blank" rel="noreferrer">{name}</a>
-            ) : (
-              name
-            )}
-          </span>
-        )
-      })}
-    </div>
-  )
-}
+export const metadata: Metadata = {
+  title: "Projects",
+  description: "Things I have built outside internships: RunPaper, hackathon builds and earlier work.",
+  alternates: { canonical: "/projects" },
+};
 
 export default async function ProjectsPage() {
-  const [projects, skills] = await Promise.all([
-    getProjects(),
-    getSkills(),
-  ])
-
-  // Fetch page body content for all projects in parallel
-  const contents = await Promise.all(
-    projects.map(proj => getPageMarkdown(proj.id).catch(() => ""))
-  )
-
+  const projects = await getProjects();
   return (
-    <main className="page-main">
-      <div className="projects-layout" style={{ display: "flex", gap: "3rem", alignItems: "flex-start" }}>
+    <>
+      <header className="page-head">
+        <h1>Projects</h1>
+        <div dangerouslySetInnerHTML={{ __html: await getIntro("Projects", "Things I have built outside internships.") }} />
+      </header>
 
-        {/* Left: Projects */}
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <h1>Projects</h1>
-          <p className="muted" style={{ marginBottom: "0.25rem" }}>Things I&apos;ve built or worked on.</p>
-
-          <div style={{ marginTop: "1rem" }}>
-            {projects.length === 0 && <p>No entries yet.</p>}
-
-            {projects.map((proj, idx) => {
-              const proxiedMedia = proj.mediaUrls.map((_, i) =>
-                `/api/page-image?pageId=${proj.id}&property=Media&index=${i}`
-              )
-              const content = contents[idx] ?? ""
-              return (
-                <article
-                  key={proj.id}
-                  className="project-article"
-                  style={{
-                    padding: "1.5rem 0",
-                    borderTop: idx === 0 ? "none" : "1px solid var(--border)",
-                    display: "flex",
-                    gap: "2rem",
-                    alignItems: "flex-start",
-                  }}
-                >
-                  {/* Text */}
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ color: "#990000", fontSize: "1.2rem", fontWeight: 700 }}>
-                      {(proj.url || proj.githubUrl) ? (
-                        <a
-                          href={proj.url ?? proj.githubUrl!}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="project-title-link"
-                        >
-                          {proj.title}
-                        </a>
-                      ) : proj.title}
-                    </div>
-                    {proj.status && <StatusBadge status={proj.status} />}
-                    <TagList tags={proj.tags} />
-                    {proj.description && (
-                      <ExpandableText text={proj.description} />
-                    )}
-                    <TeamLinks members={proj.team} />
-                    {(proj.url || proj.githubUrl) && (
-                      <div style={{ display: "flex", gap: "0.5rem", marginTop: "0.75rem", flexWrap: "wrap" }}>
-                        {proj.url && (
-                          <a href={proj.url} target="_blank" rel="noreferrer" className="chip-link">
-                            Visit ↗
-                          </a>
-                        )}
-                        {proj.githubUrl && (
-                          <a href={proj.githubUrl} target="_blank" rel="noreferrer" className="chip-link">
-                            GitHub ↗
-                          </a>
-                        )}
-                      </div>
-                    )}
-                    <ExpandableSection markdown={content} />
-                  </div>
-
-                  {/* Project image carousel */}
-                  {proxiedMedia.length > 0 && (
-                    <ImageCarousel urls={proxiedMedia} alt={proj.title} width={160} height={110} />
-                  )}
-                </article>
-              )
-            })}
+      {projects.filter((p) => p.group === "main").map((p) => (
+        <article className="study" id={p.slug} key={p.slug}>
+          <p className="meta">{p.period}</p>
+          <div>
+            <h2>{p.title}</h2>
+            {p.role && <p className="note">{p.role}</p>}
+            <p className="outcome">{p.outcome}</p>
+            <div className="body" dangerouslySetInnerHTML={{ __html: p.html }} />
+            <Links links={p.links} context={p.title} />
           </div>
-        </div>
+        </article>
+      ))}
 
-        {/* Vertical divider */}
-        <div className="projects-divider" style={{ width: "1px", background: "var(--border)", alignSelf: "stretch", flexShrink: 0 }} />
-
-        {/* Right: Skills */}
-        <div className="skills-sidebar" style={{ width: 160, flexShrink: 0 }}>
-          <h1 style={{ fontSize: "1.5rem", marginBottom: "1rem" }}>Skills</h1>
-          {skills.length === 0 && <p className="muted">No entries yet.</p>}
-          <div className="tag-list" style={{ flexDirection: "column", alignItems: "flex-start" }}>
-            {skills.map((skill) => (
-              <span key={skill.id} className="tag" title={skill.experience ?? undefined}>
-                {skill.name}
-              </span>
-            ))}
-          </div>
-        </div>
-
-      </div>
-    </main>
-  )
+      <Section title="More builds">
+        <ul className="tiles">
+          {projects.filter((p) => p.group === "earlier").map((p) => (
+            <li className="tile" id={p.slug} key={p.slug}>
+              <p className="meta">{p.period}</p>
+              <h3 className="item-title">{p.title}</h3>
+              <p>{p.outcome}</p>
+              <Links links={p.links} context={p.title} />
+            </li>
+          ))}
+        </ul>
+      </Section>
+    </>
+  );
 }

@@ -1,0 +1,20 @@
+[
+  {
+    "authors": "Dhruv Kulkarni*, Ved Chadderwala*, Divy Awasthi, Sai Manoj P.D.",
+    "title": "ActAgen: A Memory- and Compute-Efficient Runtime Framework for RL Systems",
+    "venue": "ICCIS 2026, Springer LNNS. Accepted. *Equal contribution.",
+    "url": ""
+  },
+  {
+    "authors": "Ved Chadderwala",
+    "title": "Sharpening Where There Is Headroom: What GRPO Changes in Text-to-SQL Across Model Scale",
+    "venue": "Working draft, November 2026.",
+    "url": "https://github.com/ved-2004/RLVR-Text-to-SQL/blob/main/report/main.pdf"
+  },
+  {
+    "authors": "Purav Sanghavi, Shaili Gandhi, Ved Chadderwala",
+    "title": "Burst Reservation: Space-Time Reservation of GPU Cores for Periodic Perception Tasks",
+    "venue": "Research report, November 2026.",
+    "url": ""
+  }
+]

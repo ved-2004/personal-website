@@ -1,96 +1,66 @@
-import { getResearchProjects } from "@/lib/research"
-import { getPageContent } from "@/lib/content"
-import ResearchProject from "@/components/ResearchProject"
-import ZoomableImage from "@/components/ZoomableImage"
+import type { Metadata } from "next";
+import HeadroomChart from "@/components/HeadroomChart";
+import Links from "@/components/Links";
+import Section from "@/components/Section";
+import { getIntro, getPublications, getResearch } from "@/lib/content";
 
-export const revalidate = 60
+export const metadata: Metadata = {
+  title: "Research",
+  description: "RL with verifiable rewards for text-to-SQL, self-reflection in LLMs, efficient RL and GPU systems.",
+  alternates: { canonical: "/research" },
+};
 
 export default async function ResearchPage() {
-  const [projects, content] = await Promise.all([
-    getResearchProjects(),
-    getPageContent("research"),
-  ])
-
-  const get = (name: string) => content.find(i => i.name === name)?.value ?? ""
-  const heroLinks = content.filter(i => i.name.startsWith("hero-link") && i.url)
-
-  const researchImageName = process.env.RESEARCH_PAGE_IMAGE_NAME
-  const proxyImageSrc = researchImageName
-    ? `/api/image?name=${encodeURIComponent(researchImageName)}`
-    : null
-
+  const items = await getResearch();
+  const publications = await getPublications();
   return (
-    <main className="page-main" style={{ display: "flex", flexDirection: "column", gap: "3rem" }}>
+    <>
+      <header className="page-head">
+        <h1>Research</h1>
+        <div dangerouslySetInnerHTML={{ __html: await getIntro("Research", "What RL post-training changes inside a model, when a model should trust its own answer, and how to make learning and perception systems run within their compute budget.") }} />
+      </header>
 
-      {/* NAME + AFFILIATION HEADER */}
-      <div>
-        <h1 style={{ marginBottom: "0.15rem" }}>Ved Chadderwala</h1>
-        {get("affiliation") && (
-          <p className="muted" style={{ marginBottom: 0 }}>{get("affiliation")}</p>
-        )}
-      </div>
-
-      {/* HERO — photo + blurb + links */}
-      <section className="research-hero" style={{ display: "grid", gridTemplateColumns: "160px 1fr", gap: "1.75rem", alignItems: "flex-start" }}>
-        {proxyImageSrc && (
-          <ZoomableImage
-            src={proxyImageSrc}
-            alt="Ved Chadderwala"
-            style={{ width: 160, height: 200, objectFit: "cover", borderRadius: 4, border: "1px solid var(--border)" }}
-          />
-        )}
-
-        <div style={{ display: "flex", flexDirection: "column", gap: "0.65rem" }}>
-          {heroLinks.length > 0 && (
-            <div style={{ display: "flex", gap: "1.25rem", fontSize: "0.9rem", flexWrap: "wrap" }}>
-              {heroLinks.map(i => (
-                <a
-                  key={i.name}
-                  href={i.url!}
-                  target={i.url!.startsWith("mailto") ? undefined : "_blank"}
-                  rel={i.url!.startsWith("mailto") ? undefined : "noreferrer"}
-                >
-                  {i.value}
-                </a>
-              ))}
+      {items.filter((r) => r.tier === "featured").map((r) => (
+        <article className="study" id={r.slug} key={r.slug}>
+          <p className="meta">{r.period}</p>
+          <div className={r.figure ? "with-figure" : "split"}>
+            <div>
+              <h2>{r.title}</h2>
+              <p className="note">{r.role}</p>
+              <div className="body" dangerouslySetInnerHTML={{ __html: r.html }} />
+              <Links links={r.links} context={r.title} />
             </div>
-          )}
+            {r.figure && <HeadroomChart figure={r.figure} />}
+          </div>
+        </article>
+      ))}
 
-          {get("blurb") && (
-            <p style={{ lineHeight: 1.7, fontSize: "0.95rem", margin: 0 }}>{get("blurb")}</p>
-          )}
-        </div>
-      </section>
-
-      {/* RESEARCH FOCUS */}
-      <section>
-        <h2>Research Focus</h2>
-        {get("focus-subtitle") && (
-          <p className="muted" style={{ marginBottom: "0.5rem" }}>{get("focus-subtitle")}</p>
-        )}
-        {get("focus-body") && (
-          <p style={{ lineHeight: 1.7 }}>{get("focus-body")}</p>
-        )}
-      </section>
-
-      {/* PROJECTS */}
-      <section>
-        <h2>Projects</h2>
-        {projects.length === 0 && <p className="muted">No projects yet.</p>}
-        <div style={{ display: "flex", flexDirection: "column" }}>
-          {projects.map((proj) => (
-            <ResearchProject
-              key={proj.id}
-              title={proj.title}
-              status={proj.status}
-              abstract={proj.abstract}
-              reportUrl={proj.reportUrl}
-              demoUrl={proj.demoUrl}
-              imageUrl={proj.imageUrl ? `/api/page-image?pageId=${proj.id}&property=Image&index=0` : null}
-            />
+      <Section title="Other work">
+        <ul className="tiles two">
+          {items.filter((r) => r.tier === "compact").map((r) => (
+            <li className="tile" id={r.slug} key={r.slug}>
+              <span className="meta">{r.period}</span>
+              <div>
+                <h3 className="item-title">{r.title}</h3>
+                {r.role && <p className="note">{r.role}</p>}
+                <div dangerouslySetInnerHTML={{ __html: r.html }} />
+                <Links links={r.links} context={r.title} />
+              </div>
+            </li>
           ))}
-        </div>
-      </section>
-    </main>
-  )
+        </ul>
+      </Section>
+
+      <Section title="Publications and manuscripts">
+        <ol className="pubs">
+          {publications.map((p) => (
+            <li key={p.title}>
+              <p>{p.authors.replace(/\.$/, "")}. {p.url ? <a href={p.url}>{p.title}</a> : <cite>{p.title}</cite>}.</p>
+              <p className="note">{p.venue}</p>
+            </li>
+          ))}
+        </ol>
+      </Section>
+    </>
+  );
 }
